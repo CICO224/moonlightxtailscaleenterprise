@@ -1,0 +1,24 @@
+// company.json: copy to C:\ProgramData\MoonlightTailscaleEnterprise\company.json (needs admin).
+// Employees can read it but not change it. When it's present, the app uses this relay and PC list.
+{
+  "companyName": "Acme Ltd",
+
+  "relay": {
+    "host": "wake-relay",            // the relay's Tailscale IP or MagicDNS name
+    "port": 22,
+    "user": "mxt",
+    // Recommended: the relay's host key, from `cat /etc/ssh/ssh_host_ed25519_key.pub` on the relay.
+    // With it, the app refuses to talk to anything else pretending to be the relay.
+    "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...replace-me"
+  },
+
+  // PCs employees can add to their list. "wakeId" must match the relay's pcs.conf.
+  "pcs": [
+    { "name": "OFFICE-PC-1", "address": "100.64.0.11", "apps": ["Desktop"],                      "wakeId": "OFFICE-PC-1" },
+    { "name": "OFFICE-PC-2", "address": "100.64.0.12", "apps": ["Desktop", "Steam Big Picture"], "wakeId": "OFFICE-PC-2" }
+  ],
+
+  // Optional:
+  // "moonlightPath": "C:\\Program Files\\Moonlight Game Streaming\\Moonlight.exe",
+  "wakeTimeoutSeconds": 180
+}

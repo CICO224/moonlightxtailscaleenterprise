@@ -1,0 +1,131 @@
+#!/bin/sh
+# mxt-wake: forced-command wake relay for Moonlight x Tailscale Enterprise.
+#
+# Installed as /usr/local/bin/mxt-wake and only ever run through an authorized_keys line like:
+#   restrict,command="/usr/local/bin/mxt-wake OFFICE-PC-1" ssh-ed25519 AAAA... alice@laptop
+#
+# The arguments are the wake IDs that key may wake. The client can only ask for:
+#   wake <id>   send a Wake-on-LAN packet to <id> (if allowed)
+#   ping        check that the key is accepted
+#
+# Exit codes: 0 ok, 2 bad request, 3 not allowed, 4 unknown PC, 5 relay misconfigured.
+# Every request is logged to syslog with the tag "mxt-wake".
+
+set -eu
+
+CONF="${MXT_WAKE_CONF:-/etc/mxt-wake/pcs.conf}"   # lines: <wake-id> <MAC> [broadcast-address]
+TAG="mxt-wake"
+FROM="${SSH_CLIENT:-local}"
+FROM="${FROM%% *}"
+KEYNAME="${MXT_KEY_COMMENT:-}"
+
+log() {
+    if command -v logger >/dev/null 2>&1; then
+        logger -t "$TAG" -- "$*" || true
+    fi
+}
+
+valid_id() {
+    case "$1" in
+        ""|-*|*[!A-Za-z0-9_.-]*) return 1 ;;
+    esac
+    [ "${#1}" -le 64 ]
+}
+
+valid_mac() {
+    printf '%s\n' "$1" | grep -Eq '^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$'
+}
+
+valid_ipv4() {
+    printf '%s\n' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'
+}
+
+# Refuse to run as a login shell or without a forced-command allow list.
+if [ "$#" -eq 0 ]; then
+    echo "mxt-wake: no wake IDs are allowed for this key (check authorized_keys)" >&2
+    log "DENY from=$FROM reason=no-allow-list"
+    exit 3
+fi
+for allowed in "$@"; do
+    if ! valid_id "$allowed"; then
+        echo "mxt-wake: invalid wake ID in authorized_keys: $allowed" >&2
+        log "ERROR from=$FROM reason=bad-allow-list"
+        exit 5
+    fi
+done
+
+REQ="${SSH_ORIGINAL_COMMAND:-}"
+case "$REQ" in
+    ping)
+        log "PING from=$FROM allowed=$*"
+        echo "ok"
+        exit 0
+        ;;
+    "wake "*)
+        ID="${REQ#wake }"
+        ;;
+    *)
+        echo "mxt-wake: usage: wake <pc-id> | ping" >&2
+        log "DENY from=$FROM reason=bad-request"
+        exit 2
+        ;;
+esac
+
+if ! valid_id "$ID"; then
+    echo "mxt-wake: invalid wake ID" >&2
+    log "DENY from=$FROM reason=bad-id"
+    exit 2
+fi
+
+ALLOWED=0
+for allowed in "$@"; do
+    [ "$allowed" = "$ID" ] && ALLOWED=1
+done
+if [ "$ALLOWED" -ne 1 ]; then
+    echo "mxt-wake: this key may not wake $ID" >&2
+    log "DENY from=$FROM id=$ID reason=not-allowed"
+    exit 3
+fi
+
+if [ ! -r "$CONF" ]; then
+    echo "mxt-wake: $CONF is missing" >&2
+    log "ERROR from=$FROM id=$ID reason=no-config"
+    exit 5
+fi
+
+# First matching line wins; '#' starts a comment.
+LINE="$(awk -v id="$ID" '$1 !~ /^#/ && $1 == id { print $2, ($3 == "" ? "-" : $3); exit }' "$CONF")"
+if [ -z "$LINE" ]; then
+    echo "mxt-wake: unknown PC $ID" >&2
+    log "DENY from=$FROM id=$ID reason=unknown-pc"
+    exit 4
+fi
+MAC="${LINE%% *}"
+BCAST="${LINE#* }"
+
+if ! valid_mac "$MAC"; then
+    echo "mxt-wake: bad MAC for $ID in $CONF" >&2
+    log "ERROR from=$FROM id=$ID reason=bad-mac"
+    exit 5
+fi
+MAC="$(printf '%s' "$MAC" | tr '-' ':')"
+
+if [ "$BCAST" != "-" ] && ! valid_ipv4 "$BCAST"; then
+    echo "mxt-wake: bad broadcast address for $ID in $CONF" >&2
+    log "ERROR from=$FROM id=$ID reason=bad-broadcast"
+    exit 5
+fi
+
+if command -v wakeonlan >/dev/null 2>&1; then
+    if [ "$BCAST" = "-" ]; then wakeonlan "$MAC" >/dev/null; else wakeonlan -i "$BCAST" "$MAC" >/dev/null; fi
+elif command -v etherwake >/dev/null 2>&1; then
+    etherwake "$MAC" >/dev/null
+else
+    echo "mxt-wake: install 'wakeonlan' (apt install wakeonlan)" >&2
+    log "ERROR from=$FROM id=$ID reason=no-wakeonlan"
+    exit 5
+fi
+
+log "WAKE from=$FROM id=$ID mac=$MAC ${KEYNAME:+key=$KEYNAME}"
+echo "ok: magic packet sent to $ID"
+exit 0

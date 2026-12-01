@@ -1,0 +1,8 @@
+# /etc/mxt-wake/pcs.conf: the PCs the relay can wake.
+#
+# <wake-id>       <MAC address>        [broadcast address, optional]
+# The wake ID must match the PC's "Wake ID" in the app (letters, digits, _ . -).
+# Find a PC's MAC with `ipconfig /all` ("Physical Address") on that PC.
+
+OFFICE-PC-1      AA-BB-CC-DD-EE-01
+OFFICE-PC-2      AA:BB:CC:DD:EE:02    192.168.1.255

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>MoonlightTailscaleEnterprise</AssemblyName>
+    <RootNamespace>MoonlightTailscaleEnterprise</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Moonlight x Tailscale Enterprise</Product>
+    <AssemblyTitle>Moonlight x Tailscale Enterprise</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <!-- WPF Fluent (Windows 11) theme is marked experimental; DPI is set in app.manifest on purpose -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <!-- Lower memory: no background GC thread/heaps, and favour a compact heap over speed. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <Resource Include="app.ico" />
+    <InternalsVisibleTo Include="MoonlightTailscaleEnterprise.Tests" />
+  </ItemGroup>
+
+</Project>

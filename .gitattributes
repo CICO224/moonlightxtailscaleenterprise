@@ -1,0 +1,5 @@
+* text=auto
+# Relay files run on Linux: always LF
+relay/** text eol=lf
+*.sh text eol=lf
+*.ico binary

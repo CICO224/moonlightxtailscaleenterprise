@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MoonlightTailscaleEnterprise/MoonlightTailscaleEnterprise.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MoonlightTailscaleEnterprise.Tests/MoonlightTailscaleEnterprise.Tests.csproj" />
+  </Folder>
+</Solution>

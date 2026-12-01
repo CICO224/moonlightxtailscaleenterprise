@@ -1,0 +1,30 @@
+// Example Tailscale access policy (Admin console › Access controls).
+// Each person can reach only their own workstation (for streaming) and the relay's SSH port (for waking).
+// Replace the e-mail addresses and tags with your own.
+{
+  "tagOwners": {
+    "tag:wake-relay":   ["autogroup:admin"],
+    "tag:workstation":  ["autogroup:admin"],
+  },
+
+  // Optional: map people to their PCs by host name or Tailscale IP.
+  "hosts": {
+    "office-pc-1": "100.64.0.11",
+    "office-pc-2": "100.64.0.12",
+  },
+
+  "acls": [
+    // Everyone in the company may ask the relay to wake a PC (the relay itself decides which).
+    { "action": "accept", "src": ["autogroup:member"], "dst": ["tag:wake-relay:22"] },
+
+    // Moonlight / Sunshine ports, per person.
+    { "action": "accept", "src": ["alice@example.com"], "dst": ["office-pc-1:47984,47989,47998-48000,48010"] },
+    { "action": "accept", "src": ["bob@example.com"],   "dst": ["office-pc-2:47984,47989,47998-48000,48010"] },
+
+    // Admins can reach everything for support.
+    { "action": "accept", "src": ["autogroup:admin"], "dst": ["*:*"] },
+  ],
+
+  // Optional (paid plans): only allow company-managed laptops, e.g. via a device posture rule.
+  // "postures": { "posture:managed": ["node:os == 'windows'", "node:tsReleaseTrack == 'stable'"] },
+}
