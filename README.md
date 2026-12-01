@@ -93,3 +93,7 @@ docs/                  company.example.json
 ## Tech
 
 C# / .NET 10, WPF with the Windows 11 Fluent theme, xUnit, POSIX sh, OpenSSH, Tailscale, GitHub Actions.
+
+## License
+
+[MIT](LICENSE). Moonlight, Sunshine and Tailscale are separate projects under their own licenses; this app only launches them.
